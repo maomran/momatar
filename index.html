@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mohamed Matar | RISC-V memory subsystem verification</title>
+<meta name="description" content="Mohamed Matar works on RISC-V memory-subsystem and coherence verification and performance evaluation at Andes Technology. Previously AMD, UBC and Intel.">
+<meta property="og:title" content="Mohamed Matar">
+<meta property="og:description" content="RISC-V memory subsystem, coherence verification and performance evaluation.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://maomran.github.io/momatar/">
+<meta property="og:image" content="https://maomran.github.io/momatar/assets/img/IMG_3297_cr.jpg">
+<link rel="canonical" href="https://maomran.github.io/momatar/">
+<style>
+@font-face{font-family:"Familjen Grotesk";src:url(assets/fonts/familjen-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(assets/fonts/instrument-sans-latin-wght-normal.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{color-scheme:light dark;
+  --paper:light-dark(#ffffff,#17162c);--field:light-dark(#cdd0f7,#2a2959);
+  --ink:light-dark(#1d1b3f,#eeedff);--soft:light-dark(#54527a,#b4b2da);
+  --line:light-dark(#d9d9ec,#3a3968);--link:light-dark(#3a3fc4,#aab0ff);
+  --m:#e2472f;--e:#f2c53d;--s:#4a51d8}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Familjen Grotesk",system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(1.8rem,3.4vw,2.4rem)}
+h3{font-size:1.25rem;line-height:1.25}
+p{margin:0}
+a{color:var(--link);text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--m);outline-offset:3px;border-radius:2px}
+.wrap{max-width:1160px;margin-inline:auto;padding-inline:clamp(20px,4vw,40px)}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:var(--paper);padding:8px 14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<style>
+.top{background:var(--field)}
+nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 28px;padding-block:14px}
+nav b{font:700 1.2rem "Familjen Grotesk",sans-serif}
+nav div{display:flex;flex-wrap:wrap;gap:0 clamp(14px,2vw,24px)}
+nav a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+nav a:hover{text-decoration:underline}
+@media(max-width:480px){nav a{font-size:.94rem}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(32px,6vw,80px);align-items:center;padding-block:clamp(32px,6vw,72px) clamp(48px,7vw,88px)}
+.hero h1{font-size:clamp(2.4rem,5vw,3.9rem);letter-spacing:-.02em}
+.hero .intro{margin-top:24px;font-size:1.13rem;max-width:34em}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.actions a{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border:2px solid var(--ink);border-radius:8px;color:var(--ink);font-weight:600;text-decoration:none}
+.actions a:first-child{background:var(--ink);color:var(--paper)}
+.actions a:hover{text-decoration:underline}
+
+.harts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1.2vw,14px)}
+.hart{display:grid;gap:8px;text-align:center;font-weight:600}
+.cell{display:grid;place-content:center;aspect-ratio:1/1.12;border-radius:10px;border:2px solid var(--ink);transition:background .25s,color .25s}
+.cell strong{font:700 clamp(2rem,4.6vw,3.2rem)/1 "Familjen Grotesk",sans-serif}
+.cell span{font-size:.82rem;font-weight:500;margin-top:6px}
+.cell[data-s=M]{background:var(--m);color:#160503}
+.cell[data-s=E]{background:var(--e);color:#1d1b3f}
+.cell[data-s=S]{background:var(--s);color:#fff}
+.cell[data-s=I]{background:transparent;border-style:dashed}
+.hart button{font:600 .95rem "Instrument Sans",sans-serif;min-height:44px;border:0;border-radius:8px;background:var(--paper);color:var(--ink);cursor:pointer}
+.hart button:hover{background:var(--ink);color:var(--paper)}
+.bus{height:10px;background:var(--ink);margin:18px 0 0}
+.mem{display:flex;justify-content:space-between;gap:16px;background:var(--ink);color:var(--paper);padding:12px 18px 14px;border-radius:0 0 10px 10px;font-weight:600}
+.log{margin-top:16px;min-height:3.2em}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="top">
+  <div class="wrap">
+    <nav aria-label="Main">
+      <b>Mohamed Matar</b>
+      <div><a href="#experience">Experience</a><a href="#publications">Publications</a><a href="#education">Education</a><a href="#contact">Contact</a></div>
+    </nav>
+    <div class="hero">
+      <div>
+        <h1>I make sure every core sees the same memory.</h1>
+        <p class="intro">I work on RISC-V at Andes Technology, verifying the memory subsystem and coherence management, and evaluating architecture and performance.</p>
+        <div class="actions"><a href="https://linkedin.com/in/momran66">LinkedIn</a><a href="docs/MohamedMatar.pdf">Résumé (PDF)</a></div>
+      </div>
+      <section aria-label="Cache coherence demo">
+        <div class="harts" id="harts"></div>
+        <div class="bus"></div>
+        <div class="mem"><span>Main memory</span><span id="mem">value 7</span></div>
+        <p class="log" id="log" aria-live="polite">Four cores, one cache line, MESI protocol. Harts 0 and 1 share a copy. Try a write.</p>
+      </section>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<style>
+main section.wrap{padding-block:clamp(52px,7vw,88px) 0}
+.about{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.about img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;object-position:50% 70%;border-radius:10px;display:block}
+.about p{max-width:62ch;margin-top:18px}
+@media(max-width:680px){.about{grid-template-columns:minmax(0,1fr)}.about img{max-width:240px}}
+</style>
+<section class="wrap about">
+  <img src="assets/img/IMG_3297_cr.jpg" width="831" height="850" alt="Mohamed Matar, smiling, with a forested mountainside behind him">
+  <div>
+    <h2>From GPU caches to RISC-V coherence</h2>
+    <p>Before Andes I worked at AMD on the GFX11 and GFX12 graphics architectures, in the team responsible for cache and memory management.</p>
+    <p>Before that I was a graduate student in the SoC lab at the University of British Columbia with Professors <a href="http://mieszko.ece.ubc.ca/">Mieszko Lis</a> and <a href="http://www.ece.ubc.ca/~lampe/">Lutz Lampe</a>, researching hardware accelerators for 5G systems and for machine learning workloads.</p>
+  </div>
+</section>
+
+<style>
+.jobs{list-style:none;margin:28px 0 0;padding:0}
+.jobs li{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:6px clamp(20px,4vw,56px);padding-block:24px;border-top:1px solid var(--line)}
+.jobs time,.when{color:var(--soft);font-weight:500}
+.jobs .role{color:var(--soft);margin-top:2px}
+.jobs p+p{margin-top:10px;max-width:66ch}
+@media(max-width:680px){.jobs li{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap" id="experience">
+  <h2>Experience</h2>
+  <ol class="jobs">
+    <li><span class="when">Current</span><div><h3>Andes Technology</h3><p class="role">RISC-V memory subsystem</p><p>Verification of the memory subsystem and coherence management, plus architecture and performance evaluation.</p></div></li>
+    <li><span class="when">From April 2021</span><div><h3>AMD</h3><p class="role">Sr. Silicon Design Engineer, Vancouver, Canada</p><p>Responsible for three blocks in the GPU cache and memory management subsystem, including the graphics L1 cache. Led a team of three building the UVM environment for GPU cache blocks, and developed performance models to check throughput and power targets.</p></div></li>
+    <li><span class="when">Jan 2018 to Apr 2021</span><div><h3>University of British Columbia</h3><p class="role">Research Assistant, Vancouver, Canada</p><p>Designed a configurable faster-than-Nyquist equalizer, from a bit-accurate MATLAB model to a high-level-synthesis design evaluated on an UltraScale+ FPGA. Also integrated a neural network accelerator simulator into gem5 and implemented DropBack training-time pruning on GPU.</p></div></li>
+    <li><span class="when">Feb 2016 to Jan 2018</span><div><h3>Intel</h3><p class="role">Verification Engineer, Penang, Malaysia</p><p>Verified MIPI audio link IP used in Cannon Lake, Ice Lake and Tiger Lake processors: OVM tests, regressions and gate-level simulation.</p></div></li>
+    <li><span class="when">Jan 2015 to Jan 2016</span><div><h3>American University in Cairo</h3><p class="role">Research Assistant, Cairo, Egypt</p><p>Developed a page replacement policy that cuts bit writes to STT-RAM main memory, evaluated with the Linux kernel, gem5 and NVMain.</p></div></li>
+    <li><span class="when">Oct 2013 to Aug 2014</span><div><h3>Si-Ware Systems</h3><p class="role">Verification Intern, Cairo, Egypt</p><p>Wrote assembly test cases and worked on RTL tests, gate-level debugging and timing analysis for a DSP core.</p></div></li>
+  </ol>
+</section>
+
+<style>
+.pubs{background:var(--field);margin-top:clamp(56px,8vw,96px);padding-block:clamp(48px,6vw,76px)}
+.pubs .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px clamp(32px,6vw,80px);margin-top:30px}
+.pubs h3{font-size:1.45rem}
+.pubs p{margin-top:12px}
+.pubs a{color:inherit;font-weight:600;margin-right:18px;display:inline-flex;min-height:44px;align-items:center}
+@media(max-width:760px){.pubs .two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="pubs" id="publications">
+  <div class="wrap">
+    <h2>Publications</h2>
+    <div class="two">
+      <article><h3>A turbo maximum-a-posteriori equalizer for faster-than-Nyquist applications</h3><p><strong>M. O. Matar</strong>, M. Jana, J. Mitra, L. Lampe and M. Lis. IEEE FCCM 2020, 26% acceptance rate.</p><p><a href="https://ieeexplore.ieee.org/abstract/document/9114873">Read the paper</a><a href="https://www.youtube.com/watch?v=sY71FAcP8Bg">Watch the talk</a></p></article>
+      <article><h3>A virtual memory architecture to enhance STT-RAM performance as main memory</h3><p>M. A. Ewais, <strong>M. A. Omran</strong>, A. Raafat and Y. Alkabani. IEEE CCECE 2016.</p><p><a href="https://ieeexplore.ieee.org/document/7726657">Read the paper</a></p></article>
+    </div>
+  </div>
+</section>
+
+<style>
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px clamp(32px,6vw,80px)}
+.cols dl,.cols ul{margin:22px 0 0;padding:0;list-style:none}
+.cols dt,.cols li{border-top:1px solid var(--line);padding-top:14px}
+.cols dt{font-weight:600}
+.cols dd{margin:2px 0 0;padding-bottom:14px;color:var(--soft)}
+.cols li{padding-bottom:14px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap cols" id="education">
+  <div><h2>Education</h2><dl>
+    <dt>M.Sc. Computer Engineering, University of British Columbia</dt><dd>July 2020. Thesis: <a href="https://open.library.ubc.ca/cIRcle/collections/ubctheses/24/items/1.0392616">Design exploration of faster than Nyquist equalizer system</a></dd>
+    <dt>B.Sc. Electronics and Communication Engineering, Alexandria University</dt><dd>June 2014. Thesis: <a href="docs/toledo.pdf">ASIC implementation of TMS320C2X DSP</a></dd>
+  </dl></div>
+  <div><h2>Teaching</h2><dl>
+    <dt>Computer Engineering Design Studio I (CPEN 291)</dt><dd>University of British Columbia, 2020</dd>
+    <dt>Digital Systems Design (CPEN 311)</dt><dd>University of British Columbia, four terms, 2018 to 2020</dd>
+    <dt>Computer Organization (CSCE 231)</dt><dd>American University in Cairo, Fall 2015</dd>
+  </dl></div>
+  <div><h2>Tools</h2><dl>
+    <dt>Design and verification</dt><dd>SystemVerilog, UVM, Verilog, VHDL</dd>
+    <dt>Programming</dt><dd>C/C++, Python, MATLAB, Bash, CUDA, PyTorch, TensorFlow</dd>
+    <dt>Simulators and EDA</dt><dd>gem5, Intel Pin, SimpleScalar, Synopsys VCS and Verdi, Cadence IES, ModelSim, Vivado, Quartus</dd>
+  </dl></div>
+  <div><h2>Awards and activities</h2><ul>
+    <li>UBC Graduate Support Initiative awards, 2018 to 2020</li>
+    <li>Second place, Mentor Graphics LC-3 microcontroller design verification contest, April 2015</li>
+    <li>C++ instructor, VLSI Egypt summer courses, July 2015</li>
+    <li>Ranked 9th in Egypt, IEEEXtreme 6.0</li>
+  </ul></div>
+</section>
+</main>
+
+<style>
+footer{background:#1d1b3f;color:#eeedff;margin-top:clamp(56px,8vw,96px);padding-block:clamp(44px,6vw,72px)}
+footer .mail{display:inline-block;margin-top:16px;color:inherit;font:700 clamp(1.15rem,3.6vw,2.2rem)/1.2 "Familjen Grotesk",sans-serif;overflow-wrap:anywhere}
+footer p{margin-top:22px}
+footer p a{color:inherit;margin-right:22px;display:inline-flex;min-height:44px;align-items:center}
+</style>
+<footer id="contact"><div class="wrap">
+  <h2>Contact</h2>
+  <a class="mail" href="mailto:mohamed.omran4192@gmail.com">mohamed.omran4192@gmail.com</a>
+  <p><a href="https://linkedin.com/in/momran66">LinkedIn</a><a href="https://github.com/maomran">GitHub</a><a href="docs/MohamedMatar.pdf">Résumé (PDF)</a></p>
+</div></footer>
+
+<script>
+{
+  // MESI demo: four harts, one cache line, snooping bus, write-back memory.
+  const names = {M:'Modified', E:'Exclusive', S:'Shared', I:'Invalid'};
+  const c = [{s:'S',v:7},{s:'S',v:7},{s:'I'},{s:'I'}];
+  let mem = 7;
+  const $ = id => document.getElementById(id);
+  $('harts').innerHTML = c.map((_, i) => `<div class="hart">Hart ${i}
+    <div class="cell"><strong></strong><span></span></div>
+    <button data-i="${i}" data-op="read" aria-label="Hart ${i} read">Read</button>
+    <button data-i="${i}" data-op="write" aria-label="Hart ${i} write">Write</button></div>`).join('');
+  const cells = document.querySelectorAll('.cell');
+  const draw = () => {
+    c.forEach((h, i) => {
+      cells[i].dataset.s = h.s;
+      cells[i].children[0].textContent = h.s === 'I' ? '–' : h.v;
+      cells[i].children[1].textContent = names[h.s];
+    });
+    $('mem').textContent = c.some(h => h.s === 'M') ? `value ${mem} (stale)` : `value ${mem}`;
+  };
+  const step = (i, op) => {
+    const me = c[i], others = c.filter((h, j) => j !== i && h.s !== 'I');
+    const owner = others.find(h => h.s === 'M');
+    let msg;
+    if (op === 'read') {
+      if (me.s !== 'I') return `Hart ${i} reads ${me.v} from its own cache. No bus traffic.`;
+      if (owner) { mem = owner.v; msg = `Hart ${c.indexOf(owner)} writes its modified copy back, then both share ${mem}.`; }
+      else msg = others.length ? `Hart ${i} misses and joins as a sharer.` : `Hart ${i} misses. Nobody else has the line, so it loads as Exclusive.`;
+      others.forEach(h => h.s = 'S');
+      me.v = mem; me.s = others.length ? 'S' : 'E';
+      return msg;
+    }
+    if (me.s === 'M' || me.s === 'E') msg = `Hart ${i} already owns the line and writes without using the bus.`;
+    else {
+      if (owner) mem = owner.v;
+      if (me.s === 'I') me.v = mem;
+      msg = owner ? `Hart ${c.indexOf(owner)} writes back and is invalidated. Hart ${i} takes ownership.`
+        : others.length ? `Hart ${i} takes ownership and invalidates every other copy.`
+        : `Hart ${i} fetches the line with ownership and modifies it.`;
+      others.forEach(h => h.s = 'I');
+    }
+    me.v++; me.s = 'M';
+    return msg;
+  };
+  $('harts').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) { $('log').textContent = step(+b.dataset.i, b.dataset.op); draw(); }
+  });
+  draw();
+}
+</script>
+</body>
+</html>
